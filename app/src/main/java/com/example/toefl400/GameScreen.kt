@@ -211,12 +211,13 @@ fun ToeflGameApp() {
 
                         OutlinedButton(
                             onClick = { screenState = ScreenState.DECK_MANAGER },
-                            modifier = Modifier.fillMaxWidth().height(48.dp)
+                            modifier = Modifier.fillMaxWidth().defaultMinSize(minHeight = 52.dp)
                         ) {
                             Icon(Icons.Default.LibraryBooks, contentDescription = null)
                             Spacer(modifier = Modifier.width(8.dp))
-                            Text("Manage Decks, Add Words & Import/Export .txt")
+                            Text("Manage Decks, Words & Import/Export .txt", maxLines = 1)
                         }
+
 
                         Spacer(modifier = Modifier.height(16.dp))
                         Text("Session Batch Size", fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
@@ -228,7 +229,12 @@ fun ToeflGameApp() {
                                 FilterChip(
                                     selected = batchSize == count,
                                     onClick = { batchSize = count },
-                                    label = { Text(if (count == activeWords.size) "All ($count)" else "$count") },
+                                    label = {
+                                        Text(
+                                            text = if (count == activeWords.size) "All" else "$count",
+                                            maxLines = 1
+                                        )
+                                    },
                                     modifier = Modifier.weight(1f)
                                 )
                             }
