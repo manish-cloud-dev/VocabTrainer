@@ -21,10 +21,11 @@ class VocabRepository(private val context: Context) {
         val existingNames = existingDecks.map { it.name }.toSet()
 
         val builtInAssets = listOf(
-            "TOEFL 400 (Built-in)" to "toefl_400_vocabulary_list.txt",
-            "CAT 400 (Built-in)" to "cat_400_Vocabulary_list.txt",
-            "GRE 400 (Built-in)" to "gre_400_Vocabulary_list.txt"
+            Triple("TOEFL 400 (Built-in)", "toefl_400_vocabulary_list.txt", true),
+            Triple("CAT 400 (Built-in)", "cat_400_Vocabulary_list.txt", false),
+            Triple("GRE 400 (Built-in)", "gre_400_Vocabulary_list.txt", false)
         )
+
 
         for ((deckName, assetFileName, defaultSelected) in builtInAssets) {
             if (deckName !in existingNames) {
