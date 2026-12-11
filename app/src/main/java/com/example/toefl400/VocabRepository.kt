@@ -15,27 +15,52 @@ class VocabRepository(private val context: Context) {
     val decksFlow: Flow<List<DeckEntity>> = dao.observeDecks()
     val allWordsFlow: Flow<List<WordEntity>> = dao.observeAllWords()
 
-    /** One-time seeding from bundled assets/toefl_400_vocabulary_list.txt */
+    /** Seeds built-in asset decks (TOEFL 400, aa.txt, bb.txt) if not already in database */
     suspend fun ensureSeeded() = withContext(Dispatchers.IO) {
-        val existingDecks = dao.getAllDecks()
-        if (existingDecks.isEmpty()) {
-            val builtInDeckId = dao.insertDeck(
-                DeckEntity(name = "TOEFL 400 (Built-in)", isBuiltIn = true, isSelected = true)
-            )
+        val existingNames = dao.getAllDecks().map { it.name }.toSet()
+
+        val builtInAssets = listOf(
+            "TOEFL 400 (Built-in)" to "toefl_400_vocabulary_list.txt",
+            "CAT 400 (Built-in)" to "cat_400_Vocabulary_list.txt",
+            "GRE 400 (Built-in)" to "gre_400_Vocabulary_list.txt"
+        )
+
+        for ((deckName, assetFileName) in builtInAssets) {
+            if (deckName !in existingNames) {
+                seedAssetFile(deckName, assetFileName)
+            }
+        }
+
+        if ("My Custom Words" !in existingNames) {
             dao.insertDeck(
                 DeckEntity(name = "My Custom Words", isBuiltIn = false, isSelected = true)
             )
-            try {
-                context.assets.open("toefl_400_vocabulary_list.txt").use { stream ->
-                    val parsed = ToeflTextCodec.parseStream(BufferedReader(InputStreamReader(stream, Charsets.UTF_8)))
+        }
+    }
+
+    private suspend fun seedAssetFile(deckName: String, assetFileName: String) {
+        try {
+            context.assets.open(assetFileName).use { stream ->
+                val parsed = ToeflTextCodec.parseStream(
+                    BufferedReader(InputStreamReader(stream, Charsets.UTF_8))
+                )
+                if (parsed.isNotEmpty()) {
+                    val deckId = dao.insertDeck(
+                        DeckEntity(name = deckName, isBuiltIn = true, isSelected = true)
+                    )
                     val entities = parsed.map {
-                        WordEntity(deckId = builtInDeckId, word = it.word, definition = it.definition, example = it.example)
+                        WordEntity(
+                            deckId = deckId,
+                            word = it.word,
+                            definition = it.definition,
+                            example = it.example
+                        )
                     }
                     dao.insertWords(entities)
                 }
-            } catch (_: Exception) {
-                // Asset missing fallback handled gracefully
             }
+        } catch (_: Exception) {
+            // Skips gracefully if the asset file is missing
         }
     }
 
