@@ -4,6 +4,7 @@ import android.app.Activity
 import android.speech.tts.TextToSpeech
 import android.widget.Toast
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -133,6 +134,14 @@ fun ToeflGameApp() {
                     val masteredCount = activeWords.count { it.masteryBox == 3 }
                     val missedCount = activeWords.count { it.isMissed }
 
+                    val selectedDecks = decks.filter { it.isSelected }
+                    val activeDeckLabel = when {
+                        selectedDecks.isEmpty() -> "No Deck Selected"
+                        selectedDecks.size == decks.size && decks.size > 1 -> "All Decks Combined"
+                        selectedDecks.size == 1 -> selectedDecks.first().name
+                        else -> "${selectedDecks.size} Decks Combined"
+                    }
+
                     Column(
                         modifier = Modifier
                             .fillMaxSize()
@@ -140,6 +149,41 @@ fun ToeflGameApp() {
                             .padding(20.dp),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
+                        Text(
+                            "Select Study Deck",
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 14.sp,
+                            color = Color(0xFF1A237E),
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        LazyRow(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 8.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            items(decks.size) { idx ->
+                                val deck = decks[idx]
+                                val isSingleSelected = selectedDecks.size == 1 && deck.isSelected
+                                FilterChip(
+                                    selected = isSingleSelected,
+                                    onClick = { scope.launch { repository.selectSingleDeck(deck.deckId) } },
+                                    label = { Text(deck.name) }
+                                )
+                            }
+                            if (decks.size > 1) {
+                                item {
+                                    FilterChip(
+                                        selected = selectedDecks.size == decks.size,
+                                        onClick = { scope.launch { repository.selectAllDecks() } },
+                                        label = { Text("All Decks") }
+                                    )
+                                }
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.height(6.dp))
+
                         Card(
                             modifier = Modifier.fillMaxWidth(),
                             colors = CardDefaults.cardColors(containerColor = Color.White),
@@ -147,7 +191,7 @@ fun ToeflGameApp() {
                         ) {
                             Column(modifier = Modifier.padding(16.dp)) {
                                 Text(
-                                    "Active Corpus: ${activeWords.size} Words (${decks.count { it.isSelected }} Decks)",
+                                    "$activeDeckLabel (${activeWords.size} Words)",
                                     fontWeight = FontWeight.Bold,
                                     color = Color(0xFF1A237E)
                                 )
@@ -163,7 +207,6 @@ fun ToeflGameApp() {
                                 }
                             }
                         }
-
                         Spacer(modifier = Modifier.height(14.dp))
 
                         OutlinedButton(
@@ -194,6 +237,7 @@ fun ToeflGameApp() {
                         Spacer(modifier = Modifier.height(8.dp))
                         Button(
                             onClick = { startSession(StudyMode.FLASHCARDS) },
+                            enabled = activeWords.isNotEmpty(),
                             modifier = Modifier.fillMaxWidth().height(52.dp),
                             colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF283593))
                         ) {
@@ -204,6 +248,7 @@ fun ToeflGameApp() {
                         Spacer(modifier = Modifier.height(10.dp))
                         Button(
                             onClick = { startSession(StudyMode.DEFINITION_QUIZ) },
+                            enabled = activeWords.isNotEmpty(),
                             modifier = Modifier.fillMaxWidth().height(52.dp),
                             colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1A237E))
                         ) {
@@ -214,6 +259,7 @@ fun ToeflGameApp() {
                         Spacer(modifier = Modifier.height(10.dp))
                         Button(
                             onClick = { startSession(StudyMode.CONTEXT_FILL) },
+                            enabled = activeWords.isNotEmpty(),
                             modifier = Modifier.fillMaxWidth().height(52.dp),
                             colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF00695C))
                         ) {
@@ -247,6 +293,7 @@ fun ToeflGameApp() {
                         }
                     }
                 }
+
                 ScreenState.DECK_MANAGER -> {
                     DeckManagerScreen(
                         decks = decks,
@@ -266,7 +313,6 @@ fun ToeflGameApp() {
                         onFinish = { screenState = ScreenState.FINISHED }
                     )
                 }
-
                 ScreenState.PLAYING -> {
                     val currentWord = queue[currentIndex]
                     val isContextMode = studyMode == StudyMode.CONTEXT_FILL
