@@ -15,9 +15,10 @@ class VocabRepository(private val context: Context) {
     val decksFlow: Flow<List<DeckEntity>> = dao.observeDecks()
     val allWordsFlow: Flow<List<WordEntity>> = dao.observeAllWords()
 
-    /** Seeds built-in asset decks (TOEFL 400, aa.txt, bb.txt) if not already in database */
+    /** Seeds built-in asset decks individually; only TOEFL 400 is active by default */
     suspend fun ensureSeeded() = withContext(Dispatchers.IO) {
-        val existingNames = dao.getAllDecks().map { it.name }.toSet()
+        val existingDecks = dao.getAllDecks()
+        val existingNames = existingDecks.map { it.name }.toSet()
 
         val builtInAssets = listOf(
             "TOEFL 400 (Built-in)" to "toefl_400_vocabulary_list.txt",
@@ -25,20 +26,24 @@ class VocabRepository(private val context: Context) {
             "GRE 400 (Built-in)" to "gre_400_Vocabulary_list.txt"
         )
 
-        for ((deckName, assetFileName) in builtInAssets) {
+        for ((deckName, assetFileName, defaultSelected) in builtInAssets) {
             if (deckName !in existingNames) {
-                seedAssetFile(deckName, assetFileName)
+                seedAssetFile(deckName, assetFileName, defaultSelected)
             }
         }
 
         if ("My Custom Words" !in existingNames) {
             dao.insertDeck(
-                DeckEntity(name = "My Custom Words", isBuiltIn = false, isSelected = true)
+                DeckEntity(name = "My Custom Words", isBuiltIn = false, isSelected = false)
             )
         }
     }
 
-    private suspend fun seedAssetFile(deckName: String, assetFileName: String) {
+    private suspend fun seedAssetFile(
+        deckName: String,
+        assetFileName: String,
+        defaultSelected: Boolean
+    ) {
         try {
             context.assets.open(assetFileName).use { stream ->
                 val parsed = ToeflTextCodec.parseStream(
@@ -46,7 +51,11 @@ class VocabRepository(private val context: Context) {
                 )
                 if (parsed.isNotEmpty()) {
                     val deckId = dao.insertDeck(
-                        DeckEntity(name = deckName, isBuiltIn = true, isSelected = true)
+                        DeckEntity(
+                            name = deckName,
+                            isBuiltIn = true,
+                            isSelected = defaultSelected
+                        )
                     )
                     val entities = parsed.map {
                         WordEntity(
@@ -61,6 +70,25 @@ class VocabRepository(private val context: Context) {
             }
         } catch (_: Exception) {
             // Skips gracefully if the asset file is missing
+        }
+    }
+
+    /** Selects exclusively one deck and deselects all others */
+    suspend fun selectSingleDeck(targetDeckId: Long) = withContext(Dispatchers.IO) {
+        dao.getAllDecks().forEach { deck ->
+            val shouldSelect = deck.deckId == targetDeckId
+            if (deck.isSelected != shouldSelect) {
+                dao.updateDeck(deck.copy(isSelected = shouldSelect))
+            }
+        }
+    }
+
+    /** Activates all decks for combined study */
+    suspend fun selectAllDecks() = withContext(Dispatchers.IO) {
+        dao.getAllDecks().forEach { deck ->
+            if (!deck.isSelected) {
+                dao.updateDeck(deck.copy(isSelected = true))
+            }
         }
     }
 
