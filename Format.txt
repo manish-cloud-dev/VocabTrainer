@@ -1,0 +1,30 @@
+# TOEFL 400 Master (Android 16)
+
+An offline-first Android vocabulary memorizer built with Kotlin, Jetpack Compose, and Room SQLite. Features Spaced Repetition (SRS), Flip Flashcards, Text-to-Speech (TTS), Fill-in-the-Blank context quizzes, and multi-deck corpus management.
+
+## Vocabulary `.txt` File Format Specification
+
+Both the bundled asset (`app/src/main/assets/toefl_400_vocabulary_list.txt`) and any custom `.txt` files imported via the app **must strictly follow the TOEFL Numbered Format**:
+
+```text
+1. Abandon
+   Definition: To leave behind or give up completely
+   Example: They had to abandon the sinking ship.
+
+2. Abate
+   Definition: To become less intense or widespread
+   Example: The storm suddenly abated.
+```
+
+### Formatting Rules
+1. **Header Line (`<Number>. <Word>`):** Must start with an integer, a period, a space, and the target vocabulary word (e.g., `1. Abandon`).
+2. **Definition Line (`Definition: <Meaning>`):** Must begin with `Definition:` (leading spaces are ignored).
+3. **Example Line (`Example: <Sentence>`):** Must begin with `Example:` (leading spaces are ignored).
+4. **Encoding:** UTF-8 plain text (`.txt`).
+5. **Exporting:** Any deck inside the app can be exported back into this exact format from the **Manage Decks & Words** screen.
+
+## Building the Debug APK
+1. Place `toefl_400_vocabulary_list.txt` inside `app/src/main/assets/`.
+2. Ensure Android SDK 36 (Android 16) and JDK 17+ are installed.
+3. Run `./gradlew assembleDebug` from the project root.
+4. Locate the APK at `app/build/outputs/apk/debug/app-debug.apk`.
